@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — Bio</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #111; color: #fff; display: flex; justify-content: center; padding: 40px 15px; }
+        .box { width: 100%; max-width: 480px; background: #1a1a1a; padding: 25px; border-radius: 14px; border: 1px solid #2a2a2a; }
+        h2 { margin-top: 0; color: #f5b942; }
+        label { display: block; margin: 15px 0 6px; font-size: 0.9rem; color: #aaa; }
+        input[type="text"], input[type="email"], input[type="password"] {
+            width: 100%; padding: 10px; background: #222; border: 1px solid #333; color: #fff; border-radius: 8px;
+        }
+        .drop-zone {
+            border: 2px dashed #444; padding: 20px; text-align: center; border-radius: 10px;
+            cursor: pointer; color: #888; transition: 0.2s; margin-top: 5px;
+        }
+        .drop-zone:hover, .drop-zone.dragover { border-color: #f5b942; color: #fff; background: rgba(245, 185, 66, 0.05); }
+        button {
+            width: 100%; padding: 12px; margin-top: 20px; background: #f5b942; color: #000;
+            border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+        }
+        button:hover { opacity: 0.9; }
+        .link-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .link-row button { width: auto; margin: 0; padding: 0 12px; background: #d9534f; color: #fff; }
+        .add-btn { background: #2c2c2c; color: #fff; margin-top: 8px; }
+        .hidden { display: none; }
+        #msg { margin-top: 15px; text-align: center; color: #43b581; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+
+    <div id="login-box" class="box">
+        <h2>Вход в админку</h2>
+        <label>Email</label>
+        <input type="email" id="email" placeholder="Твой email из Supabase">
+        <label>Пароль</label>
+        <input type="password" id="password" placeholder="Пароль">
+        <button onclick="login()">Войти</button>
+        <div id="login-err" style="color:#f04747; margin-top:10px;"></div>
+    </div>
+
+    <div id="panel-box" class="box hidden">
+        <h2>Настройки профиля</h2>
+        
+        <label>Никнейм</label>
+        <input type="text" id="nick-input">
+
+        <label>Статус</label>
+        <input type="text" id="status-input">
+
+        <label>Фон сайта (перетащи картинку или GIF из проводника)</label>
+        <div class="drop-zone" id="bg-drop">Перетащи файл сюда или нажми для выбора</div>
+        <input type="file" id="bg-file" accept="image/*" class="hidden">
+
+        <label>Фоновая музыка (перетащи MP3 из проводника)</label>
+        <div class="drop-zone" id="music-drop">Перетащи MP3 сюда или нажми для выбора</div>
+        <input type="file" id="music-file" accept="audio/*" class="hidden">
+
+        <label>Ссылки и интеграции</label>
+        <div id="links-list"></div>
+        <button type="button" class="add-btn" onclick="addLinkRow('', '')">+ Добавить ссылку</button>
+
+        <button onclick="saveAll()">Сохранить изменения</button>
+        <div id="msg"></div>
+    </div>
+
+    <script>
+        // === ВСТАВЬ СВОИ ДАННЫЕ СЮДА ===
+        const SUPABASE_URL = 'https://rtvvngrykeafawggceaw.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_U7u3WTSrxBmUJRjyMnqMlA_uj-rn3vm';
+        // ===============================
+
+        const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        let currentBgUrl = '';
+        let currentMusicUrl = '';
+
+        async function checkUser() {
+            const { data: { session } } = await db.auth.getSession();
+            if (session) {
+                document.getElementById('login-box').classList.add('hidden');
+                document.getElementById('panel-box').classList.remove('hidden');
+                loadData();
+            }
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const { error } = await db.auth.signInWithPassword({ email, password });
+            if (error) document.getElementById('login-err').textContent = 'Ошибка входа: ' + error.message;
+            else checkUser();
+        }
+
+        async function loadData() {
+            const { data } = await db.from('profile_settings').select('*').eq('id', 1).single();
+            if (!data) return;
+            document.getElementById('nick-input').value = data.nickname;
+            document.getElementById('status-input').value = data.status;
+            currentBgUrl = data.bg_url;
+            currentMusicUrl = data.music_url;
+            (data.links || []).forEach(l => addLinkRow(l.name, l.url));
+        }
+
+        function addLinkRow(name, url) {
+            const div = document.createElement('div');
+            div.className = 'link-row';
+            div.innerHTML = `
+                <input type="text" placeholder="Название (напр. Steam)" value="${name}" class="l-name">
+                <input type="text" placeholder="https://..." value="${url}" class="l-url">
+                <button type="button" onclick="this.parentElement.remove()">✕</button>
+            `;
+            document.getElementById('links-list').appendChild(div);
+        }
+
+        function setupDrop(zoneId, inputId, prefix, callback) {
+            const zone = document.getElementById(zoneId);
+            const input = document.getElementById(inputId);
+            zone.onclick = () => input.click();
+            zone.ondragover = e => { e.preventDefault(); zone.classList.add('dragover'); };
+            zone.ondragleave = () => zone.classList.remove('dragover');
+            zone.ondrop = e => {
+                e.preventDefault(); zone.classList.remove('dragover');
+                if (e.dataTransfer.files) uploadFile(e.dataTransfer.files, zone, prefix, callback);
+            };
+            input.onchange = () => {
+                if (input.files) uploadFile(input.files, zone, prefix, callback);
+            };
+        }
+
+        async function uploadFile(file, zone, prefix, callback) {
+            zone.textContent = 'Загрузка...';
+            const cleanName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+            const fileName = `${prefix}_${Date.now()}_${cleanName}`;
+            const { error } = await db.storage.from('media').upload(fileName, file);
+            if (error) { zone.textContent = 'Ошибка: ' + error.message; return; }
+            const { data } = db.storage.from('media').getPublicUrl(fileName);
+            callback(data.publicUrl);
+            zone.textContent = '✅ Загружено: ' + file.name;
+        }
+
+        setupDrop('bg-drop', 'bg-file', 'bg', url => currentBgUrl = url);
+        setupDrop('music-drop', 'music-file', 'music', url => currentMusicUrl = url);
+
+        async function saveAll() {
+            const links = [];
+            document.querySelectorAll('.link-row').forEach(row => {
+                const name = row.querySelector('.l-name').value.trim();
+                const url = row.querySelector('.l-url').value.trim();
+                if (name && url) links.push({ name, url });
+            });
+
+            const { error } = await db.from('profile_settings').update({
+                nickname: document.getElementById('nick-input').value,
+                status: document.getElementById('status-input').value,
+                bg_url: currentBgUrl,
+                music_url: currentMusicUrl,
+                links: links
+            }).eq('id', 1);
+
+            document.getElementById('msg').textContent = error ? 'Ошибка сохранения!' : '✅ Всё сохранено и обновлено на сайте!';
+        }
+
+        checkUser();
+    </script>
+</body>
+</html>
