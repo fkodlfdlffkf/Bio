@@ -156,15 +156,17 @@
                 if (name && url) links.push({ name, url });
             });
 
-            const { error } = await db.from('profile_settings').update({
+            const { error } = await db.from('profile_settings').upsert({
+                id: 1,
                 nickname: document.getElementById('nick-input').value,
                 status: document.getElementById('status-input').value,
                 bg_url: currentBgUrl,
                 music_url: currentMusicUrl,
                 links: links
-            }).eq('id', 1);
+            });
 
-            document.getElementById('msg').textContent = error ? 'Ошибка сохранения!' : '✅ Всё сохранено и обновлено на сайте!';
+            document.getElementById('msg').textContent = error ? 'Ошибка: ' + error.message : '✅ Всё сохранено и обновлено на сайте!';
+
         }
 
         checkUser();
