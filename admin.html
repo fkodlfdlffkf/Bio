@@ -124,10 +124,10 @@
             zone.ondragleave = () => zone.classList.remove('dragover');
             zone.ondrop = e => {
                 e.preventDefault(); zone.classList.remove('dragover');
-                if (e.dataTransfer.files) uploadFile(e.dataTransfer.files, zone, prefix, callback);
+                if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0], zone, prefix, callback);
             };
             input.onchange = () => {
-                if (input.files) uploadFile(input.files, zone, prefix, callback);
+                if (input.files[0]) uploadFile(input.files[0], zone, prefix, callback);
             };
         }
 
