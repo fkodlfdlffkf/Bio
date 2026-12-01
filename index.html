@@ -111,16 +111,15 @@
         }
 
         async function loadDiscord() {
+            const proxyUrl = `${SUPABASE_URL}/functions/v1/discord-proxy`;
             try {
-                const res = await fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`);
+                const res = await fetch(proxyUrl);
                 const json = await res.json();
                 if (!json.success) return;
 
                 const d = json.data;
-                const user = d.discord_user;
-                if (user.avatar) {
-                    const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
-                    document.getElementById('avatar').src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=256`;
+                if (d.discord_user.avatar) {
+                    document.getElementById('avatar').src = `${proxyUrl}?avatar=1`;
                 }
 
                 const colors = { online: '#43b581', idle: '#faa61a', dnd: '#f04747', offline: '#747f8d' };
