@@ -125,9 +125,9 @@
 
                 const act = d.activities.find(a => a.type === 0);
                 if (d.listening_to_spotify && d.spotify) {
-                    document.getElementById('activity').textContent = `🎵 Слушает: ${d.spotify.song} — ${d.spotify.artist}`;
+                    document.getElementById('activity').textContent = `Слушает: ${d.spotify.song} — ${d.spotify.artist}`;
                 } else if (act) {
-                    document.getElementById('activity').textContent = `🎮 Играет в ${act.name}`;
+                    document.getElementById('activity').textContent = `Играет в ${act.name}`;
                 }
             } catch (e) { console.error(e); }
         }
