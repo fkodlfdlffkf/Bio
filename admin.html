@@ -107,8 +107,8 @@
             const div = document.createElement('div');
             div.className = 'link-row';
             div.innerHTML = `
-                <input type="text" placeholder="Название (напр. Steam)" value="${name}" class="l-name">
-                <input type="text" placeholder="https://..." value="${url}" class="l-url">
+                <input type="text" placeholder="Название" value="${name}" class="l-name">
+                <input type="text" placeholder="" value="${url}" class="l-url">
                 <button type="button" onclick="this.parentElement.remove()">✕</button>
             `;
             document.getElementById('links-list').appendChild(div);
@@ -140,7 +140,7 @@
             if (error) { zone.textContent = 'Ошибка: ' + error.message; return; }
             const { data } = db.storage.from('media').getPublicUrl(fileName);
             callback(data.publicUrl);
-            zone.textContent = '✅ Загружено: ' + file.name;
+            zone.textContent = 'Загружено: ' + file.name;
         }
 
         setupDrop('bg-drop', 'bg-file', 'bg', url => currentBgUrl = url);
@@ -163,7 +163,7 @@
                 links: links
             });
 
-            document.getElementById('msg').textContent = error ? 'Ошибка: ' + error.message : '✅ Всё сохранено и обновлено на сайте!';
+            document.getElementById('msg').textContent = error ? 'Ошибка: ' + error.message : 'Сохранено';
 
         }
 
